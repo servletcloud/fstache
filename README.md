@@ -186,6 +186,8 @@ variables strict while still preloading templates once.
 
 ## Examples
 
+- [Django example](examples/django/) shows Fstache with `HttpResponse` and
+  `StreamingHttpResponse` in a standalone `uv` project.
 - [FastAPI example](examples/fastapi/) shows Fstache with `HTMLResponse` and
   `StreamingResponse` in a standalone `uv` project.
 - [Flask example](examples/flask/) shows Fstache with regular and streamed

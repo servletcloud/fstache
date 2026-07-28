@@ -1,0 +1,10 @@
+[project]
+name = "fstache-django-example"
+version = "0.1.0"
+description = "Small Django example using Fstache templates"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=6.0.7",
+    "fstache>=0.1.7",
+]
