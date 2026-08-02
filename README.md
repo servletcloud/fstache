@@ -270,6 +270,20 @@ template root. If a requested root template or partial resolves outside that
 root, it is treated as missing and uses `resolve_missing_template`.
 
 
+### Filesystem Trust Boundary
+
+The filesystem factories constrain stable paths to the template root, but they
+are not a filesystem sandbox. A concurrent writer can replace a validated
+directory with a symlink before it is read and redirect Fstache outside the
+root. See [issue #6](https://github.com/servletcloud/fstache/issues/6).
+
+Live loading exposes this window on each template load; preloading limits it to
+renderer construction but does not eliminate it. Keep production templates and
+their parent directories immutable or writable only by trusted identities.
+If untrusted concurrent writes are unavoidable, isolate rendering with a
+container or an operating-system policy such as Landlock, SELinux, or AppArmor.
+
+
 ### Partials
 
 Partial tags load other templates from the same template root:
