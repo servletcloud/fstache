@@ -114,8 +114,16 @@ fstache render --data data.json < page.mustache > page.html
 ```
 
 The command reads the root template from stdin, reads JSON data from `--data`,
-writes rendered bytes to stdout, and writes diagnostics to stderr. If `--data`
-is omitted, it renders with `{}`.
+writes rendered bytes to stdout, and writes diagnostics to stderr. For quick
+renders, pass the data inline with `--json`:
+
+```bash
+fstache render --json '{"name":"Ada"}' < page.mustache > page.html
+```
+
+`--data` and `--json` are mutually exclusive. Stdin always contains the root
+template, so `--json -` does not read data from stdin. If neither data option is
+provided, the command renders with `{}`.
 
 Partials resolve from the current working directory:
 

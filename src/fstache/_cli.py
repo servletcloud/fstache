@@ -82,11 +82,18 @@ def _build_parser() -> argparse.ArgumentParser:
         _RENDER_COMMAND_NAME,
         help="render a Mustache template from stdin",
     )
-    render_parser.add_argument(
+    data_group = render_parser.add_mutually_exclusive_group()
+    data_group.add_argument(
         "--data",
         metavar="PATH",
         type=Path,
         help="read JSON render data from PATH",
+    )
+    data_group.add_argument(
+        "--json",
+        dest="inline_json",
+        metavar="JSON",
+        help="read render data from inline JSON",
     )
     render_parser.add_argument(
         "--extension",
@@ -105,7 +112,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def _render_command(args: argparse.Namespace) -> int:
-    data = _read_data(args.data)
+    data = _read_data(args.data, args.inline_json)
     if isinstance(data, _CommandError):
         print(data.message, file=sys.stderr)
 
@@ -196,7 +203,13 @@ class _CommandError:
         self.message = message
 
 
-def _read_data(path: Path | None) -> object | _CommandError:
+def _read_data(path: Path | None, inline_json: str | None) -> object | _CommandError:
+    if inline_json is not None:
+        try:
+            return json.loads(inline_json)
+        except json.JSONDecodeError as exc:
+            return _invalid_json_error("--json", exc)
+
     if path is None:
         return {}
 
@@ -204,10 +217,7 @@ def _read_data(path: Path | None) -> object | _CommandError:
         with path.open(encoding="utf-8") as file:
             return json.load(file)
     except json.JSONDecodeError as exc:
-        return _CommandError(
-            f"{_PROGRAM_NAME} {_RENDER_COMMAND_NAME}: invalid JSON in {path}: "
-            f"{exc.msg} at line {exc.lineno}, column {exc.colno}"
-        )
+        return _invalid_json_error(path, exc)
     except UnicodeDecodeError as exc:
         return _CommandError(
             f"{_PROGRAM_NAME} {_RENDER_COMMAND_NAME}: cannot read {path}: "
@@ -215,6 +225,16 @@ def _read_data(path: Path | None) -> object | _CommandError:
         )
     except OSError as exc:
         return _CommandError(_format_read_error(exc, fallback_path=path))
+
+
+def _invalid_json_error(
+    source: str | Path,
+    exc: json.JSONDecodeError,
+) -> _CommandError:
+    return _CommandError(
+        f"{_PROGRAM_NAME} {_RENDER_COMMAND_NAME}: invalid JSON in {source}: "
+        f"{exc.msg} at line {exc.lineno}, column {exc.colno}"
+    )
 
 
 def _format_read_error(exc: OSError, *, fallback_path: Path | None = None) -> str:

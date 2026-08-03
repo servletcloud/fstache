@@ -20,6 +20,18 @@ def test_render_cli_reads_stdin_template_and_data_file(tmp_path: Path) -> None:
     assert result.stderr == b""
 
 
+def test_render_cli_reads_inline_json(tmp_path: Path) -> None:
+    result = _run_fstache(
+        ["render", "--json", '{"name":"Ada & Bob"}'],
+        cwd=tmp_path,
+        stdin=b"Hello {{name}}",
+    )
+
+    assert result.returncode == 0
+    assert result.stdout == b"Hello Ada &amp; Bob"
+    assert result.stderr == b""
+
+
 def test_render_cli_discovers_partials_from_cwd(tmp_path: Path) -> None:
     (tmp_path / "shared").mkdir()
     (tmp_path / "shared" / "header.mustache").write_bytes(b"Hi {{name}}")

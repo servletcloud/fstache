@@ -28,6 +28,44 @@ def test_render_reads_stdin_template_and_data_file(
     assert stderr == ""
 
 
+def test_render_reads_inline_json(monkeypatch, capfd) -> None:
+    exit_code, stdout, stderr = _run_render(
+        ["--json", '{"user": {"name": "Ada & Bob"}}'],
+        b"Hello {{user.name}}",
+        monkeypatch,
+        capfd,
+    )
+
+    assert exit_code == 0
+    assert stdout == "Hello Ada &amp; Bob"
+    assert stderr == ""
+
+
+def test_render_rejects_data_file_and_inline_json(
+    tmp_path: Path,
+    capfd,
+) -> None:
+    data_path = tmp_path / "data.json"
+    data_path.write_text('{"name": "Ada"}', encoding="utf-8")
+
+    with pytest.raises(SystemExit) as exc_info:
+        main(
+            [
+                "render",
+                "--data",
+                str(data_path),
+                "--json",
+                '{"name": "Grace"}',
+            ]
+        )
+
+    stdout, stderr = capfd.readouterr()
+    assert exc_info.value.code == 2
+    assert stdout == ""
+    assert "argument --json: not allowed with argument --data" in stderr
+    assert "Traceback" not in stderr
+
+
 def test_render_without_data_uses_empty_object(monkeypatch, capfd) -> None:
     exit_code, stdout, stderr = _run_render(
         [],
@@ -269,6 +307,36 @@ def test_render_invalid_json_exits_without_traceback(
     assert "fstache render: invalid JSON in" in stderr
     assert str(data_path) in stderr
     assert "line 1, column 2" in stderr
+    assert "Traceback" not in stderr
+
+
+def test_render_invalid_inline_json_exits_without_traceback(monkeypatch, capfd) -> None:
+    exit_code, stdout, stderr = _run_render(
+        ["--json", "{"],
+        b"Hello {{name}}",
+        monkeypatch,
+        capfd,
+    )
+
+    assert exit_code == 1
+    assert stdout == ""
+    assert "fstache render: invalid JSON in --json:" in stderr
+    assert "line 1, column 2" in stderr
+    assert "Traceback" not in stderr
+
+
+def test_render_json_dash_does_not_read_data_from_stdin(monkeypatch, capfd) -> None:
+    exit_code, stdout, stderr = _run_render(
+        ["--json", "-"],
+        b'{"name": "Ada"}',
+        monkeypatch,
+        capfd,
+    )
+
+    assert exit_code == 1
+    assert stdout == ""
+    assert "fstache render: invalid JSON in --json:" in stderr
+    assert "line 1, column 1" in stderr
     assert "Traceback" not in stderr
 
 
