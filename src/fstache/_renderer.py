@@ -182,8 +182,8 @@ class _Renderer:
 
             if clazz is TextNode:
                 self.write_template_text(
-                    node.value,  # ty: ignore[unresolved-attribute]
-                    node.chunks,  # ty: ignore[unresolved-attribute]
+                    node.value,  # ty: ignore[missing-union-attribute]
+                    node.chunks,  # ty: ignore[missing-union-attribute]
                     indentation,
                 )
                 continue
@@ -192,38 +192,38 @@ class _Renderer:
                 self.render_variable(
                     scope_stack,
                     indentation,
-                    node.path,  # ty: ignore[unresolved-attribute]
-                    escape=escape_func if node.escape else None,  # ty: ignore[unresolved-attribute]
+                    node.path,  # ty: ignore[missing-union-attribute]
+                    escape=escape_func if node.escape else None,  # ty: ignore[missing-union-attribute]
                 )
                 continue
 
             if clazz is SectionNode:
                 value = _resolve_section_path(
                     scope_stack,
-                    node.path,  # ty: ignore[unresolved-attribute]
+                    node.path,  # ty: ignore[missing-union-attribute]
                 )
                 self.render_section_value(
                     scope_stack,
                     indentation,
                     value,
-                    node.children,  # ty: ignore[unresolved-attribute]
-                    node.raw_body,  # ty: ignore[unresolved-attribute]
-                    node.delimiters,  # ty: ignore[unresolved-attribute]
-                    node.indentation,  # ty: ignore[unresolved-attribute]
+                    node.children,  # ty: ignore[missing-union-attribute]
+                    node.raw_body,  # ty: ignore[missing-union-attribute]
+                    node.delimiters,  # ty: ignore[missing-union-attribute]
+                    node.indentation,  # ty: ignore[missing-union-attribute]
                 )
                 continue
 
             if clazz is InvertedSectionNode:
                 value = _resolve_section_path(
                     scope_stack,
-                    node.path,  # ty: ignore[unresolved-attribute]
+                    node.path,  # ty: ignore[missing-union-attribute]
                 )
 
                 if not value:
                     self.render_nodes(
                         scope_stack,
                         indentation,
-                        node.children,  # ty: ignore[unresolved-attribute]
+                        node.children,  # ty: ignore[missing-union-attribute]
                     )
 
                 continue
@@ -233,11 +233,11 @@ class _Renderer:
                     scope_stack,
                     indentation,
                     node,  # ty: ignore[invalid-argument-type]
-                    node.name,  # ty: ignore[unresolved-attribute]
+                    node.name,  # ty: ignore[missing-union-attribute]
                 )
 
             if clazz is DynamicPartialNode:
-                partial_name = _resolve_partial_name(node.path, scope_stack)  # ty: ignore[unresolved-attribute]
+                partial_name = _resolve_partial_name(node.path, scope_stack)  # ty: ignore[missing-union-attribute]
 
                 if partial_name is not None:
                     self.render_partial(
@@ -288,14 +288,14 @@ class _Renderer:
 
         if vtype is _Renderer:
             self.write_value_chunks(
-                value._chunks,  # ty:ignore[unresolved-attribute]
+                value._chunks,  # ty:ignore[missing-attribute]
                 indentation,
                 escape=escape,
             )
             return
 
         if callable(value):
-            value = value()  # ty:ignore[call-top-callable]
+            value = value()
 
             if value is None:
                 return
@@ -582,7 +582,7 @@ def _resolve_section_path(
     while index < path_len:
         part = path[index]
         if callable(value):
-            value = value()  # ty:ignore
+            value = value()
         value = _resolve_path_part(value, part)
         if value is _MISSING:
             return _MISSING
@@ -607,7 +607,7 @@ def _resolve_variable_path(scope_stack: tuple[object, ...], path: tuple[str, ...
     while index < path_len:
         part = path[index]
         if callable(value):
-            value = value()  # ty:ignore
+            value = value()
         value = _resolve_path_part(value, part)
 
         if value is _MISSING:
@@ -644,4 +644,4 @@ def _allows_terminal_empty_line_padding(node: Node) -> bool:
     clazz = type(node)
     is_partial = clazz is PartialNode or clazz is DynamicPartialNode
 
-    return not is_partial or node.indentation  # ty: ignore[invalid-return-type,unresolved-attribute]
+    return not is_partial or node.indentation  # ty: ignore[invalid-explicit-return,missing-union-attribute]

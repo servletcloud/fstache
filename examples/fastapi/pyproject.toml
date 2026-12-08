@@ -5,7 +5,7 @@ description = "Small FastAPI example using Fstache templates"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "fastapi>=0.139.2",
-    "fstache>=0.1.7",
-    "uvicorn>=0.51.0",
+    "fastapi>=0.165.2",
+    "fstache>=0.1.8",
+    "uvicorn>=0.55.0",
 ]

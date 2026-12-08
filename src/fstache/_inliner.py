@@ -52,7 +52,7 @@ def _append_inlined_node(
     clazz: Final = type(node)
 
     if clazz is PartialNode:
-        name = node.name  # ty: ignore[unresolved-attribute]
+        name = node.name  # ty: ignore[missing-union-attribute]
         if name not in templates or name in stack:
             _append_node(nodes, node)
             return
@@ -67,15 +67,15 @@ def _append_inlined_node(
         _append_node(
             nodes,
             SectionNode(
-                path=node.path,  # ty: ignore[unresolved-attribute]
+                path=node.path,  # ty: ignore[missing-union-attribute]
                 children=_inline_template(
-                    node.children,  # ty: ignore[unresolved-attribute]
+                    node.children,  # ty: ignore[missing-union-attribute]
                     templates,
                     stack,
                 ),
-                raw_body=node.raw_body,  # ty: ignore[unresolved-attribute]
-                delimiters=node.delimiters,  # ty: ignore[unresolved-attribute]
-                indentation=node.indentation,  # ty: ignore[unresolved-attribute]
+                raw_body=node.raw_body,  # ty: ignore[missing-union-attribute]
+                delimiters=node.delimiters,  # ty: ignore[missing-union-attribute]
+                indentation=node.indentation,  # ty: ignore[missing-union-attribute]
             ),
         )
         return
@@ -84,9 +84,9 @@ def _append_inlined_node(
         _append_node(
             nodes,
             InvertedSectionNode(
-                path=node.path,  # ty: ignore[unresolved-attribute]
+                path=node.path,  # ty: ignore[missing-union-attribute]
                 children=_inline_template(
-                    node.children,  # ty: ignore[unresolved-attribute]
+                    node.children,  # ty: ignore[missing-union-attribute]
                     templates,
                     stack,
                 ),

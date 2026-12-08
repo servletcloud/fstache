@@ -6,5 +6,5 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "flask>=3.0.0",
-    "fstache>=0.1.7",
+    "fstache>=0.1.8",
 ]
