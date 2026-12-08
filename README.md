@@ -15,11 +15,9 @@ Author: [vkorobkov](https://www.linkedin.com/in/vkorobkov/)
   [Python 3.12+](https://docs.python.org/3.12/).
 - Supports [upstream Mustache spec fixtures](https://github.com/mustache/spec),
   including lambdas and dynamic partial names; **inheritance is unsupported**.
-- Built for speed; with standard partial indentation respected,
-  [benchmarked](#benchmarks) at 3.3x
-  [Chevron](https://github.com/noahmorrison/chevron), 3.1x
-  [mstache](https://pypi.org/project/mstache/), and 3.5x
-  [Pystache](https://github.com/defunkt/pystache).
+- With standard partial indentation on CPython 3.15.2, Fstache delivered about
+  [2.8 times the render throughput](#benchmarks) of the next-fastest library,
+  mstache, in the workstation benchmark.
 - [PEP 561](https://peps.python.org/pep-0561/) typed package.
 - Supports Python mappings, objects, sequences, and callables as render data.
 - Static partials are preloaded and inlined, eliminating render-time boundary overhead.
@@ -392,9 +390,7 @@ Inline whitespace is preserved. For example, `{{first}}  {{second}}` still
 renders with the two spaces between values.
 
 Use compact output for whitespace-insensitive output such as HTML where source
-indentation is mostly for template readability. In the workstation benchmark,
-`ignore_indents=True` rendered `4066.5` pages/sec versus `3102.2` pages/sec
-with standard standalone partial indentation.
+indentation is mostly for template readability.
 
 
 ### Template Extensions
@@ -584,25 +580,53 @@ Renderer calls return a `RenderedTemplate`:
 
 ### Workstation throughput
 
-| Library | Mean time | Renders per second | Indentation details |
-| --- | ---: | ---: | --- |
-| Fstache | 0.246 ms | 4066.5 | **Deviates**: `ignore_indents=True` skips standard standalone partial reindentation. |
-| Fstache | 0.322 ms | 3102.2 | Follows standard standalone partial indentation. |
-| mstache | 0.747 ms | 1339.0 | **Deviates**: `keep_lines=True` keeps tag-only lines instead of collapsing them, so partial indentation is not reapplied to every partial line. |
-| mstache | 1.015 ms | 985.3 | Follows standard standalone partial indentation. |
-| Chevron | 1.051 ms | 951.1 | Follows standard standalone partial indentation. |
-| Pystache | 1.113 ms | 898.8 | Follows standard standalone partial indentation. |
+Both Python versions ran with JIT disabled.
+
+| Library | Partial indentation | 3.14.10 mean | 3.14.10 renders/sec | 3.15.2 mean | 3.15.2 renders/sec |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Fstache | Standard | 0.322 ms | 3,103.0 | 0.314 ms | 3,188.0 |
+| Fstache | `ignore_indents=True` | 0.252 ms | 3,966.0 | 0.236 ms | 4,234.4 |
+| mstache | Standard | 0.884 ms | 1,131.8 | 0.889 ms | 1,124.8 |
+| mstache | `keep_lines=True` | 0.658 ms | 1,520.4 | 0.636 ms | 1,571.5 |
+| Chevron | Standard | 0.936 ms | 1,068.6 | 0.926 ms | 1,079.9 |
+| Pystache | Standard | 1.053 ms | 949.7 | 1.200 ms | 833.3 |
+
+The two optional modes change partial indentation. Each configuration produced
+identical bytes across Python versions. On this fixture, mstache rendered
+apostrophes as backticks. Pystache's throughput varied between runs.
+
+
+### Python 3.15 JIT experiment
+
+On CPython 3.15.2 with standard partial indentation, enabling JIT increased
+Fstache's render throughput by 34–42%.
+
+| Library | JIT off (renders/sec) | JIT on (renders/sec) | Change |
+| --- | ---: | ---: | ---: |
+| Fstache | 2,890–3,135 | 4,103–4,200 | +34–42% |
+| mstache | 1,042 | 1,040 | −0.2% |
+| Chevron | 1,013 | 929 | −8.3% |
+| Pystache | 854 | 772 | −9.6% |
+
+Fstache ran twice with the JIT settings in opposite order. Each competitor ran
+once per setting. To repeat the experiment, use the command below with Python
+3.15.2 and `PYTHON_JIT=0` or `PYTHON_JIT=1`.
 
 
 ### Workstation environment
 
-| Field | Value |
-| --- | --- |
-| Python | CPython 3.14.6 |
-| OS | Fedora Linux 44 (Workstation Edition), Linux 7.0.12-201.fc44.x86_64 |
-| CPU | AMD Ryzen 7 8845HS w/ Radeon 780M Graphics, 8 cores / 16 threads |
-| Compared versions | Fstache 0.1.1, Chevron 0.14.0, mstache 0.3.0, Pystache 0.6.8 |
-| Command | `RENDERER=<renderer> uv run --python 3.14 --extra dev python tests/perf_test.py`<br>`<renderer>` values: `fstache.no_indentation`, `fstache`, `mstache.no_indentation`, `mstache`, `chevron`, `pystache` |
+Fstache 0.1.8 on Fedora 45 with an AMD Ryzen 7 8845HS.
+
+Run from the checkout with `FSTACHE_BENCH_PYTHON` set to `3.14.10` or `3.15.2` and
+`RENDERER` set to `fstache`, `fstache.no_indentation`, `mstache`,
+`mstache.no_indentation`, `chevron`, or `pystache`.
+
+```bash
+PYTHON_JIT="${PYTHON_JIT:-0}" PYTHONHASHSEED=0 RENDERER="$RENDERER" taskset -c 6 \
+  uv run --no-project --managed-python --python "$FSTACHE_BENCH_PYTHON" \
+  --with-editable . --with chevron==0.14.0 --with mstache==0.3.0 \
+  --with pystache==0.6.8 python tests/perf_test.py
+```
 
 
 ### Render and compression experiment
